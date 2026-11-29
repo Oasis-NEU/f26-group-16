@@ -192,7 +192,7 @@ function SignUpForm({ onSwitch }) {
 }
 
 // `notice` is a message from App, e.g. when a deleted account gets logged out.
-// On #/login and #/signup, App passes `mode` ('login' or 'signup') from the URL
+// On /login and /signup, App passes `mode` ('login' or 'signup') from the URL
 // and `onModeChange`, which switches URLs. On a shared link both are left out:
 // the card switches on its own, so the link stays in the URL for after login.
 // `onBack` returns to the landing page.

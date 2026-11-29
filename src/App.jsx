@@ -15,7 +15,6 @@ import {
   HOME_PATH,
   LOGIN_PATH,
   SIGNUP_PATH,
-  clearRoute,
   navigate,
   replaceRoute,
   useRoute,
@@ -64,8 +63,8 @@ const isAuthPage = (route) => route.page === 'login' || route.page === 'signup'
 function Shell(account) {
   const { profile } = account
   const urlRoute = useRoute()
-  // Already logged in: #/login and #/signup show the homepage, and the URL is
-  // swapped for #/ so Back doesn't land on them again.
+  // Already logged in: /login and /signup show the homepage, and the URL is
+  // swapped for / so Back doesn't land on them again.
   const onAuthPage = isAuthPage(urlRoute)
   const route = onAuthPage ? { page: 'home' } : urlRoute
   useEffect(() => {
@@ -94,8 +93,8 @@ function App() {
   // Tagged with the auth id it belongs to, so a stale profile is never shown.
   const [loaded, setLoaded] = useState(null)
   const [notice, setNotice] = useState('')
-  // Logged out, the URL picks the view: #/ is the landing page, #/login and
-  // #/signup the login card. Any other page (a shared link) also shows the
+  // Logged out, the URL picks the view: / is the landing page, /login and
+  // /signup the login card. Any other page (a shared link) also shows the
   // login card and stays in the URL, so logging in goes straight to it.
   const route = useRoute()
 
@@ -109,7 +108,7 @@ function App() {
         // Logging out (from any page, or a deleted account being sent back)
         // forgets the page, so the next login starts on the homepage. A
         // logged-out visitor opening a shared link keeps it.
-        if (event === 'SIGNED_OUT') clearRoute()
+        if (event === 'SIGNED_OUT') replaceRoute(HOME_PATH)
         setSession(next)
       }),
     [],

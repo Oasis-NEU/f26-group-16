@@ -24,7 +24,7 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 - Header with the logo, the ☀️/🌙 theme button (at every width), "Log in", and "Sign up"
 - Sections: hero (badge, heading, pitch, "Create an account" / "Log in" buttons), four feature cards (posting, joining, chats, schedule), "How it works" in three steps, a red CTA panel, and a footer
 - Static content only: it never fetches or previews events (logged-out visitors can't read them anyway), and has no user counts or testimonials
-- "Log in" / "Sign up" are links to `#/login` / `#/signup` (the login card in that mode), with a "← Back" link to return here (`#/`)
+- "Log in" / "Sign up" are links to `/login` / `/signup` (the login card in that mode), with a "← Back" link to return here (`/`)
 - A shared link opened while logged out skips this page and goes straight to the login card (pressing "← Back" there drops the link). Logging out comes back here. A deleted-account notice shows on the login card, not here
 
 ### Create account page
@@ -36,8 +36,8 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 
 ### Login page
 
-- Has its own URLs: `#/login` and `#/signup`. Opened from the landing page; "← Back" returns to it. Switching between log in and create account switches the URL
-- Logged-in users who open `#/login` or `#/signup` go straight to the homepage (the URL is replaced with `#/`), and logging in from either lands on the homepage
+- Has its own URLs: `/login` and `/signup`. Opened from the landing page; "← Back" returns to it. Switching between log in and create account switches the URL
+- Logged-in users who open `/login` or `/signup` go straight to the homepage (the URL is replaced with `/`), and logging in from either lands on the homepage
 
 - Prompt for the email and password
 - If user is deleted (`is_active` is false), display an error message saying so
@@ -364,7 +364,7 @@ src/
     ui.jsx                  # shared button/input styles, ErrorMessage, Notice, CountBadge
   utils/
     supabase.js             # Supabase client (only api.jsx imports it)
-    routes.js               # hash routes: path builders, useRoute(), navigate()
+    routes.js               # URL paths: path builders, useRoute(), navigate(), startRouting()
     format.js               # dates, "Deleted account" names, category glyphs
     capacity.js             # headcount: joinedCount(), isFull(), spotsLabel()
     archive.js              # when events are over: hasEnded(), archiveTime(), isArchived()
@@ -382,6 +382,8 @@ scripts/
   seed_images/              # WebP pictures for the example events (credits in CREDITS.md)
   category_pictures_sql.mjs # writes docs/category_pictures.sql from category_images/
   category_images/          # default cover picture per category, <category_id>.webp (credits in CREDITS.md)
+public/
+  _redirects                # Netlify: answers every path with index.html (copied into dist/)
 docs/
   main_schema.sql           # full database schema
   migrations/               # dated SQL changes for existing databases
@@ -390,24 +392,30 @@ docs/
 
 ### Routes
 
-There's no router library. Pages are picked from the URL hash in `App.jsx`, and links use the builders in `src/utils/routes.js` (e.g. `<a href={eventPath(id)}>`) instead of writing hashes by hand.
+There's no router library. Pages are picked from the URL path in `App.jsx`, and links use the builders in `src/utils/routes.js` (e.g. `<a href={eventPath(id)}>`) instead of writing paths by hand. `startRouting()` (called in `main.jsx`) catches plain clicks on those links and switches pages with `history.pushState` instead of reloading; Ctrl/⌘-clicks, `target="_blank"`, other sites, and paths that aren't pages go to the browser as usual. In code, use `navigate(path)` (adds a history entry) or `replaceRoute(path)` (doesn't).
 
-| Hash | Page |
+| Path | Page |
 |---|---|
-| `#/` | Homepage |
-| `#/event/new` | Edit event page, create mode |
-| `#/event/<event_id>` | Detail page |
-| `#/event/<event_id>/edit` | Edit event page |
-| `#/schedule` | Personal schedule |
-| `#/profile` | Your profile |
-| `#/profile/<uid>` | Someone else's profile |
-| `#/settings` | Account settings |
-| `#/login` | Log in card (logged out); redirects to `#/` when logged in |
-| `#/signup` | Create account card (logged out); redirects to `#/` when logged in |
+| `/` | Homepage |
+| `/event/new` | Edit event page, create mode |
+| `/event/<event_id>` | Detail page |
+| `/event/<event_id>/edit` | Edit event page |
+| `/schedule` | Personal schedule |
+| `/profile` | Your profile |
+| `/profile/<uid>` | Someone else's profile |
+| `/settings` | Account settings |
+| `/login` | Log in card (logged out); redirects to `/` when logged in |
+| `/signup` | Create account card (logged out); redirects to `/` when logged in |
 
-Add new pages as a case in `currentPage()` in `App.jsx`.
+Add new pages as a case in `parseRoute()` and `currentPage()` in `App.jsx`.
 
-Logged out, `App.jsx` picks the view from the route: `#/` is the landing page, `#/login` / `#/signup` the login card, and any other route (a shared link) also shows the login card with the hash kept, so logging in opens it. Logged in, `Shell` swaps `#/login` / `#/signup` for `#/` with `replaceRoute()`. `clearRoute()` fires a `hashchange` itself, since `replaceState` doesn't.
+Logged out, `App.jsx` picks the view from the route: `/` is the landing page, `/login` / `/signup` the login card, and any other route (a shared link) also shows the login card with the path kept, so logging in opens it. Logged in, `Shell` swaps `/login` / `/signup` for `/` with `replaceRoute()`. Logging out replaces the URL with `/`.
+
+Older links from the hash version (`/#/event/<id>`) are turned into the path on load. Other hashes are left alone.
+
+#### Hosting
+
+The server must answer every path that isn't a real file with `index.html`, or opening or refreshing `/event/<id>` gives a 404. `npm run dev` and `npm run preview` already do this. For Netlify (and hosts that read the same file, like Cloudflare Pages), `public/_redirects` holds the rule and Vite copies it into `dist/`. Other hosts need the same rewrite in their own config (e.g. `rewrites` in `vercel.json`). The app assumes it's served from the domain root; a subfolder would need Vite's `base` and the path builders changed.
 
 # Appearance and design
 
