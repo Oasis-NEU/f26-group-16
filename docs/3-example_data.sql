@@ -49,7 +49,9 @@ INSERT INTO event_comments (comment_id, event_id, comment_content, comment_time,
 INSERT INTO joined_events (event_id, joiner_uid) VALUES
 ('6ecdaa52-0128-45d4-91fd-b97604ca8d43', example_user_2),
 ('d3889db1-ef71-44cf-b671-9d3b5684620a', example_user_2),
-('0248f7db-1499-4d66-bc7e-ba4b3cf31a98', example_user_2);
+('3404fd35-cf9b-41b9-afaa-f24b77b5b4db', example_user_2),
+('06c83de2-018b-468f-9e3a-83a00d23252b', example_user_2),
+('c562e04a-1593-4a10-a3e8-346448a7a56c', example_user_2);
 
 -- Example chats
 INSERT INTO chats_list (chat_id, chat_name, user_id) VALUES
