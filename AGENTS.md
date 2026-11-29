@@ -25,7 +25,7 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 - Sections: hero (badge, heading, pitch, "Create an account" / "Log in" buttons), four feature cards (posting, joining, chats, schedule), "How it works" in three steps, a red CTA panel, and a footer
 - Static content only: it never fetches or previews events (logged-out visitors can't read them anyway), and has no user counts or testimonials
 - "Log in" / "Sign up" are links to `/login` / `/signup` (the login card in that mode), with a "← Back" link to return here (`/`)
-- A shared link opened while logged out skips this page and goes straight to the login card (pressing "← Back" there drops the link). Logging out comes back here. A deleted-account notice shows on the login card, not here
+- A shared link opened while logged out skips this page and goes straight to the login card (unless the path isn't a page: that shows "Page not found" instead) (pressing "← Back" there drops the link). Logging out comes back here. A deleted-account notice shows on the login card, not here
 
 ### Create account page
 
@@ -347,6 +347,7 @@ src/
     schedule.jsx            # Personal schedule (joined events) page
     account_profile.jsx     # User profile: picture, name, and posted events (edit/delete on your own)
     account_settings.jsx    # Account settings: picture, name, password, log out, delete account
+    not_found.jsx           # "Page not found" for paths that aren't pages (shown before any login check)
   components/
     EventCard.jsx           # event item in homepage & account profile display
     Avatar.jsx              # round profile picture, or the name's first letter
@@ -406,10 +407,11 @@ There's no router library. Pages are picked from the URL path in `App.jsx`, and 
 | `/settings` | Account settings |
 | `/login` | Log in card (logged out); redirects to `/` when logged in |
 | `/signup` | Create account card (logged out); redirects to `/` when logged in |
+| anything else | "Page not found" (`src/pages/not_found.jsx`), logged in or not |
 
 Add new pages as a case in `parseRoute()` and `currentPage()` in `App.jsx`.
 
-Logged out, `App.jsx` picks the view from the route: `/` is the landing page, `/login` / `/signup` the login card, and any other route (a shared link) also shows the login card with the path kept, so logging in opens it. Logged in, `Shell` swaps `/login` / `/signup` for `/` with `replaceRoute()`. Logging out replaces the URL with `/`.
+`App.jsx` checks the path before the login: a path that isn't a page shows "Page not found" right away, with its own small header (logo and theme button, no menu bar) and a "Back to NUMeet" link to `/`, so a bad link never asks for a login first. Logged out, the rest is picked from the route: `/` is the landing page, `/login` / `/signup` the login card, and any other page (a shared link) shows the login card with the path kept, so logging in opens it. Logged in, `Shell` swaps `/login` / `/signup` for `/` with `replaceRoute()`. Logging out replaces the URL with `/`.
 
 Older links from the hash version (`/#/event/<id>`) are turned into the path on load. Other hashes are left alone.
 

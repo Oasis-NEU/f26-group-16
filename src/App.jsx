@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { getProfile, logOut, onSessionChange } from './api.jsx'
 import MenuBar from './components/menu_bar.jsx'
 import Toaster from './components/toaster.jsx'
-import { Notice, primaryButton } from './components/ui.jsx'
 import AccountProfile from './pages/account_profile.jsx'
 import AccountSettings from './pages/account_settings.jsx'
 import EditEvent from './pages/edit_event.jsx'
@@ -10,6 +9,7 @@ import EventDetail from './pages/event_detail.jsx'
 import Homepage from './pages/homepage.jsx'
 import IntroPage from './pages/intro_page.jsx'
 import LoginPage from './pages/login_page.jsx'
+import NotFound from './pages/not_found.jsx'
 import Schedule from './pages/schedule.jsx'
 import {
   HOME_PATH,
@@ -46,14 +46,9 @@ function currentPage(route, { profile, onProfileChange, onAccountDeleted }) {
       return <AccountProfile key={route.uid ?? 'me'} uid={route.uid ?? profile.uid} profile={profile} />
     case 'settings':
       return <AccountSettings profile={profile} onProfileChange={onProfileChange} onAccountDeleted={onAccountDeleted} />
+    // 'not-found' never gets here: App shows NotFound before checking the login.
     default:
-      return (
-        <Notice icon="🧭" title="Page not found">
-          <a href={HOME_PATH} className={primaryButton}>
-            Back to events
-          </a>
-        </Notice>
-      )
+      return null
   }
 }
 
@@ -95,7 +90,8 @@ function App() {
   const [notice, setNotice] = useState('')
   // Logged out, the URL picks the view: / is the landing page, /login and
   // /signup the login card. Any other page (a shared link) also shows the
-  // login card and stays in the URL, so logging in goes straight to it.
+  // login card and stays in the URL, so logging in goes straight to it. A path
+  // that isn't a page shows "Page not found" whether logged in or not.
   const route = useRoute()
 
   useEffect(() => {
@@ -144,6 +140,9 @@ function App() {
     navigate(HOME_PATH)
   }
 
+  // Paths that aren't pages say so right away, without waiting for or asking
+  // for a login.
+  if (route.page === 'not-found') return <NotFound />
   if (session === undefined) return <Loading />
   if (!session) {
     if (isAuthPage(route)) {
