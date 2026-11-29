@@ -19,14 +19,22 @@ INSERT INTO events (event_id, event_title, event_description, create_time, start
 ('3404fd35-cf9b-41b9-afaa-f24b77b5b4db', 'Photography Club Photo Walk', 'A slow loop around campus looking for fall colors. Phones are totally fine, no fancy camera needed.', 1796159703, 1796742000, null, 'Meet at the Main Quad fountain', example_user, 'clubs', 8),
 ('37c02568-92e6-4f2f-a3be-9d71f17dd390', 'Open Gym Volleyball', 'Rotating 6v6 games until the gym closes. Beginners welcome; we’ll pair you up with someone who has played before.
 
-We have spare balls and a few sets of knee pads.', 1796159703, 1796423400, 1796430600, 'Marino Recreation Center, upper gym', example_user, 'sports', null),
+We have spare balls and a few sets of knee pads.', 1796159703, 1796360400, 1796446799, 'Marino Recreation Center, upper gym', example_user, 'sports', null),
 ('6ecdaa52-0128-45d4-91fd-b97604ca8d43', 'Open Mic Night', 'Music, poetry, comedy, anything goes. Five-minute slots; sign up at the door or just come to watch.', 1796159703, 1796688000, 1796697000, 'Student Center Lounge', example_user, 'arts', 25),
-('c562e04a-1593-4a10-a3e8-346448a7a56c', '24-Hour Hack Night', 'Build anything in 24 hours with a team of up to four. Workshops for first-timers on Saturday morning, demos and prizes at the end.', 1796159703, 1797202800, 1797289200, 'Engineering Building, Room 110', example_user, 'clubs', 20),
+('c562e04a-1593-4a10-a3e8-346448a7a56c', '24-Hour Hack Night', 'Build anything in 24 hours with a team of up to four. Workshops for first-timers on Saturday morning, demos and prizes at the end.', 1796159703, 1796187600, 1796273999, 'Engineering Building, Room 110', example_user, 'clubs', 20),
 ('c7a5b9a8-770a-42a8-b46d-8b0d87203457', 'Career Fair Prep Workshop', 'Get your resume reviewed, practice a 30-second intro, and learn what recruiters actually ask at the fair.', 1796159703, 1796925600, 1796931000, 'Career Center, Room 204', example_user, 'career', null),
 ('d2e09c66-9bf7-4e21-a64a-16fcb997e780', 'Pickup Soccer on North Field', 'Casual 7v7, all skill levels. We split teams when we get there. Bring water and a light and a dark shirt.', 1796159702, 1796245200, 1796250600, 'North Field', example_user, 'sports', null),
 ('d3889db1-ef71-44cf-b671-9d3b5684620a', 'Midterm Study Jam: Calc & Stats', 'Quiet-ish group studying with a couple of TAs floating around for questions.
 
-We’ll do practice problems on the whiteboards at 7 and 8. Snacks provided!', 1796159702, 1796338800, 1796349600, 'Main Library, 2nd floor group study area', example_user, 'academic', null);
+We’ll do practice problems on the whiteboards at 7 and 8. Snacks provided!', 1796159702, 1796274000, 1796360399, 'Main Library, 2nd floor group study area', example_user, 'academic', null);
+
+-- All day events
+UPDATE events SET all_day = TRUE
+WHERE 
+   event_id = 'c562e04a-1593-4a10-a3e8-346448a7a56c' -- 24hr hack night
+OR event_id = 'd3889db1-ef71-44cf-b671-9d3b5684620a' -- Midterm study jam
+OR event_id = '37c02568-92e6-4f2f-a3be-9d71f17dd390' -- Open gym volleyball
+;
 
 -- Example comments
 INSERT INTO event_comments (comment_id, event_id, comment_content, comment_time, sender_uid, replying_to) VALUES
