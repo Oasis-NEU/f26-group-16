@@ -11,7 +11,15 @@ import Homepage from './pages/homepage.jsx'
 import IntroPage from './pages/intro_page.jsx'
 import LoginPage from './pages/login_page.jsx'
 import Schedule from './pages/schedule.jsx'
-import { HOME_PATH, clearRoute, parseRoute, useRoute } from './utils/routes.js'
+import {
+  HOME_PATH,
+  LOGIN_PATH,
+  SIGNUP_PATH,
+  clearRoute,
+  navigate,
+  replaceRoute,
+  useRoute,
+} from './utils/routes.js'
 
 function Loading() {
   return (
@@ -50,10 +58,19 @@ function currentPage(route, { profile, onProfileChange, onAccountDeleted }) {
   }
 }
 
+const isAuthPage = (route) => route.page === 'login' || route.page === 'signup'
+
 // The logged-in app: menu bar plus the page for the current hash route.
 function Shell(account) {
   const { profile } = account
-  const route = useRoute()
+  const urlRoute = useRoute()
+  // Already logged in: #/login and #/signup show the homepage, and the URL is
+  // swapped for #/ so Back doesn't land on them again.
+  const onAuthPage = isAuthPage(urlRoute)
+  const route = onAuthPage ? { page: 'home' } : urlRoute
+  useEffect(() => {
+    if (onAuthPage) replaceRoute(HOME_PATH)
+  }, [onAuthPage])
   // Someone else's profile doesn't highlight your own "Profile" menu.
   const isOtherProfile = route.page === 'profile' && route.uid && route.uid !== profile.uid
   const navPage = isOtherProfile ? null : route.page
@@ -77,20 +94,14 @@ function App() {
   // Tagged with the auth id it belongs to, so a stale profile is never shown.
   const [loaded, setLoaded] = useState(null)
   const [notice, setNotice] = useState('')
-  // Logged-out view: null = landing page, 'login' / 'signup' = the login card.
-  // Kept in state, not the hash, so a shared link survives until login. A
-  // shared link skips the landing page and goes straight to logging in.
-  const [authView, setAuthView] = useState(() => (parseRoute(window.location.hash).page === 'home' ? null : 'login'))
+  // Logged out, the URL picks the view: #/ is the landing page, #/login and
+  // #/signup the login card. Any other page (a shared link) also shows the
+  // login card and stays in the URL, so logging in goes straight to it.
+  const route = useRoute()
 
-  // Same for a link followed later in the tab (e.g. Back after logging out).
-  // Ignored while logged in; logging out resets it.
   useEffect(() => {
-    const onHashChange = () => {
-      if (parseRoute(window.location.hash).page !== 'home') setAuthView((view) => view ?? 'login')
-    }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
+    if (!session) window.scrollTo(0, 0)
+  }, [session, route.page])
 
   useEffect(
     () =>
@@ -98,10 +109,7 @@ function App() {
         // Logging out (from any page, or a deleted account being sent back)
         // forgets the page, so the next login starts on the homepage. A
         // logged-out visitor opening a shared link keeps it.
-        if (event === 'SIGNED_OUT') {
-          clearRoute()
-          setAuthView(null)
-        }
+        if (event === 'SIGNED_OUT') clearRoute()
         setSession(next)
       }),
     [],
@@ -132,21 +140,27 @@ function App() {
     }
   }, [authId])
 
-  const openAuthView = (view) => {
-    if (!view) setNotice('')
-    setAuthView(view)
-    window.scrollTo(0, 0)
+  const backToLanding = () => {
+    setNotice('')
+    navigate(HOME_PATH)
   }
 
   if (session === undefined) return <Loading />
   if (!session) {
-    // A notice (e.g. a deleted account) is shown on the login card.
-    if (!authView && !notice) {
-      return <IntroPage onLogIn={() => openAuthView('login')} onSignUp={() => openAuthView('signup')} />
+    if (isAuthPage(route)) {
+      return (
+        <LoginPage
+          key={route.page}
+          notice={notice}
+          mode={route.page}
+          onModeChange={(mode) => navigate(mode === 'signup' ? SIGNUP_PATH : LOGIN_PATH)}
+          onBack={backToLanding}
+        />
+      )
     }
-    return (
-      <LoginPage key={authView} notice={notice} initialMode={authView ?? 'login'} onBack={() => openAuthView(null)} />
-    )
+    // A notice (e.g. a deleted account) is shown on the login card.
+    if (route.page === 'home' && !notice) return <IntroPage />
+    return <LoginPage notice={notice} onBack={backToLanding} />
   }
   if (!profile) return notice ? <LoginPage notice={notice} /> : <Loading />
   return (

@@ -24,8 +24,8 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 - Header with the logo, the ☀️/🌙 theme button (at every width), "Log in", and "Sign up"
 - Sections: hero (badge, heading, pitch, "Create an account" / "Log in" buttons), four feature cards (posting, joining, chats, schedule), "How it works" in three steps, a red CTA panel, and a footer
 - Static content only: it never fetches or previews events (logged-out visitors can't read them anyway), and has no user counts or testimonials
-- "Log in" / "Sign up" open the login card in that mode, with a "← Back" link to return here
-- A shared link opened while logged out skips this page and goes straight to the login card. Logging out comes back here. A deleted-account notice shows on the login card, not here
+- "Log in" / "Sign up" are links to `#/login` / `#/signup` (the login card in that mode), with a "← Back" link to return here (`#/`)
+- A shared link opened while logged out skips this page and goes straight to the login card (pressing "← Back" there drops the link). Logging out comes back here. A deleted-account notice shows on the login card, not here
 
 ### Create account page
 
@@ -36,12 +36,13 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 
 ### Login page
 
-- Opened from the landing page (in log in or create account mode); "← Back" returns to it
+- Has its own URLs: `#/login` and `#/signup`. Opened from the landing page; "← Back" returns to it. Switching between log in and create account switches the URL
+- Logged-in users who open `#/login` or `#/signup` go straight to the homepage (the URL is replaced with `#/`), and logging in from either lands on the homepage
 
 - Prompt for the email and password
 - If user is deleted (`is_active` is false), display an error message saying so
 - Use session token (keep login state until manually logged out)
-- Logging out clears the page from the URL and returns to the landing page, so the next login starts on the homepage. A shared link opened while logged out is kept, so logging in goes straight to it
+- Logging out clears the page from the URL and returns to the landing page, so the next login starts on the homepage. A shared link opened while logged out shows the login card at that link (switching to create account keeps it), so logging in goes straight to it
 
 ### Homepage
 
@@ -401,10 +402,12 @@ There's no router library. Pages are picked from the URL hash in `App.jsx`, and 
 | `#/profile` | Your profile |
 | `#/profile/<uid>` | Someone else's profile |
 | `#/settings` | Account settings |
+| `#/login` | Log in card (logged out); redirects to `#/` when logged in |
+| `#/signup` | Create account card (logged out); redirects to `#/` when logged in |
 
 Add new pages as a case in `currentPage()` in `App.jsx`.
 
-The logged-out views (landing page, log in, create account) aren't hash routes. `App.jsx` picks them from state (`authView`), so a shared link's hash stays in the URL until the person logs in.
+Logged out, `App.jsx` picks the view from the route: `#/` is the landing page, `#/login` / `#/signup` the login card, and any other route (a shared link) also shows the login card with the hash kept, so logging in opens it. Logged in, `Shell` swaps `#/login` / `#/signup` for `#/` with `replaceRoute()`. `clearRoute()` fires a `hashchange` itself, since `replaceState` doesn't.
 
 # Appearance and design
 
