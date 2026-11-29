@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { joinEvent, leaveEvent, listEvents, listEventsByOrganizer, listJoinedEvents } from '../api.jsx'
 import { ErrorMessage, secondaryButton, smallButton } from '../components/ui.jsx'
+import ScheduleList from '../components/ScheduleList.jsx'
 import WeekCalendar from '../components/WeekCalendar.jsx'
 import { addDays, formatWeekLabel, startOfWeek, toSeconds } from '../utils/calendar.js'
 import { HOME_PATH } from '../utils/routes.js'
 import { REGULAR_HOURS, eventEnd, findConflicts, suggestEvents } from '../utils/schedule.js'
+import { useMediaQuery } from '../utils/use_media_query.js'
 
 // Most suggestions shown in one week, so the calendar doesn't get crowded.
 const SUGGESTIONS_PER_WEEK = 8
@@ -45,6 +47,54 @@ function Switch({ label, on, onToggle, className = '' }) {
   )
 }
 
+const VIEWS = [
+  { id: 'calendar', label: 'Calendar', icon: '📅' },
+  { id: 'list', label: 'List', icon: '☰' },
+]
+
+// Below `lg`: switches the page between the week calendar and the list.
+// Left/right arrow keys move between the tabs.
+function ViewTabs({ view, onChange, idPrefix }) {
+  const handleKeyDown = (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    const index = VIEWS.findIndex((v) => v.id === view)
+    const next = VIEWS[(index + (event.key === 'ArrowRight' ? 1 : -1) + VIEWS.length) % VIEWS.length]
+    onChange(next.id)
+    document.getElementById(`${idPrefix}-tab-${next.id}`)?.focus()
+  }
+  return (
+    <div
+      role="tablist"
+      aria-label="Schedule view"
+      onKeyDown={handleKeyDown}
+      className="flex w-full rounded-xl border border-line bg-surface p-1 shadow-sm sm:inline-flex sm:w-auto"
+    >
+      {VIEWS.map((v) => {
+        const selected = v.id === view
+        return (
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            id={`${idPrefix}-tab-${v.id}`}
+            aria-selected={selected}
+            aria-controls={`${idPrefix}-panel-${v.id}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(v.id)}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-5 py-1.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              selected ? 'bg-brand-500 text-white' : 'text-muted hover:bg-brand-50 hover:text-ink'
+            }`}
+          >
+            <span aria-hidden="true">{v.icon}</span>
+            {v.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 // One line under the toolbar: suggestion status, or a nudge when the week is empty.
 function StatusLine({ children }) {
   return (
@@ -72,6 +122,14 @@ export default function Schedule({ profile }) {
   const [anyHour, setAnyHour] = useState(false)
   const [suggestRetries, setSuggestRetries] = useState(0)
   const [suggestCache, setSuggestCache] = useState({})
+
+  // From `lg` up the list is a sidebar next to the calendar, shown or hidden
+  // with the "List" button; below it a tab bar switches between the two. Both
+  // are page state only, like the switches above.
+  const wide = useMediaQuery('(min-width: 64rem)')
+  const [listOpen, setListOpen] = useState(true)
+  const [view, setView] = useState('calendar')
+  const viewId = useId()
 
   // Events with a join/leave request in flight, so they can't be toggled twice.
   const [pending, setPending] = useState({})
@@ -140,6 +198,16 @@ export default function Schedule({ profile }) {
       limit: SUGGESTIONS_PER_WEEK,
     })
   }, [showSuggestions, anyHour, joinedEvents, busyEvents, weekSuggestions, pending, profile.uid, now])
+
+  // The list shows every joined and hosted event, past and upcoming.
+  const listItems = useMemo(
+    () => [
+      ...(joinedEvents ?? []).map((event) => ({ event, kind: 'joined' })),
+      ...(hostedEvents ?? []).map((event) => ({ event, kind: 'hosted' })),
+    ],
+    [joinedEvents, hostedEvents],
+  )
+  const listConflicts = useMemo(() => findConflicts(busyEvents), [busyEvents])
 
   const items = useMemo(
     () => [
@@ -250,18 +318,27 @@ export default function Schedule({ profile }) {
     }
   }
 
+  const showCalendar = wide || view === 'calendar'
+  const showList = wide ? listOpen : view === 'list'
+  const loading = !joined || (joinedLoading && joined.error)
+  const loadError = !loading && joined.error
+  const skeleton = (className) => (
+    <div className={`animate-pulse rounded-2xl border border-line bg-brand-50 motion-reduce:animate-none ${className}`} aria-hidden="true" />
+  )
+  const errorBlock = (
+    <div className="space-y-4">
+      <ErrorMessage message={joined?.error} />
+      <button type="button" onClick={() => setJoinedRetries((n) => n + 1)} className={secondaryButton}>
+        Try again
+      </button>
+    </div>
+  )
+
   let calendar
-  if (!joined || (joinedLoading && joined.error)) {
-    calendar = <div className="h-[28rem] animate-pulse rounded-2xl border border-line bg-brand-50 motion-reduce:animate-none" aria-hidden="true" />
-  } else if (joined.error) {
-    calendar = (
-      <div className="space-y-4">
-        <ErrorMessage message={joined.error} />
-        <button type="button" onClick={() => setJoinedRetries((n) => n + 1)} className={secondaryButton}>
-          Try again
-        </button>
-      </div>
-    )
+  if (loading) {
+    calendar = skeleton('h-[28rem]')
+  } else if (loadError) {
+    calendar = errorBlock
   } else {
     calendar = (
       <WeekCalendar
@@ -278,6 +355,29 @@ export default function Schedule({ profile }) {
     )
   }
 
+  // Beside the calendar it matches the calendar's height (`absolute inset-0`
+  // in a grid cell); on its own tab it fills the rest of the screen.
+  const listFrame = wide ? 'absolute inset-0' : 'relative h-full'
+  let list
+  if (loading) {
+    list = skeleton(listFrame)
+  } else if (loadError) {
+    // Wide screens already show the error in the calendar's place.
+    list = wide ? null : errorBlock
+  } else {
+    list = (
+      <ScheduleList
+        items={listItems}
+        conflicts={listConflicts}
+        now={now}
+        onClose={wide ? () => setListOpen(false) : null}
+        className={listFrame}
+      />
+    )
+  }
+  const panelProps = (id) =>
+    wide ? {} : { role: 'tabpanel', id: `${viewId}-panel-${id}`, 'aria-labelledby': `${viewId}-tab-${id}` }
+
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -285,38 +385,80 @@ export default function Schedule({ profile }) {
           <h1 className="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Your schedule</h1>
           <p className="mt-2 text-muted">Everything you’ve joined or are hosting, plus stuff that fits your free time.</p>
         </div>
-        {/* One row from `sm` up, so the calendar's height math still fits. */}
-        <div className="flex flex-wrap gap-x-6 gap-y-1 self-start sm:flex-nowrap sm:self-auto">
-          <Switch label="Suggest events" on={showSuggestions} onToggle={() => setShowSuggestions((on) => !on)} />
-          {showSuggestions && (
-            <Switch label="Include early & late events" on={anyHour} onToggle={() => setAnyHour((on) => !on)} />
-          )}
+        {/* One row from `sm` up, so the calendar's height math still fits.
+            Suggestions only show on the calendar, so the list view hides them. */}
+        {showCalendar && (
+          <div className="flex flex-wrap gap-x-6 gap-y-1 self-start sm:flex-nowrap sm:self-auto">
+            <Switch label="Suggest events" on={showSuggestions} onToggle={() => setShowSuggestions((on) => !on)} />
+            {showSuggestions && (
+              <Switch label="Include early & late events" on={anyHour} onToggle={() => setAnyHour((on) => !on)} />
+            )}
+          </div>
+        )}
+      </div>
+
+      {!wide && (
+        <div className="mt-6">
+          <ViewTabs view={view} onChange={setView} idPrefix={viewId} />
         </div>
-      </div>
+      )}
 
-      <div className="mt-8 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => shiftWeek(-1)} aria-label="Previous week" className={smallButton}>
-          <span aria-hidden="true">‹</span>
-        </button>
-        <button type="button" onClick={() => goToWeek(new Date(now * 1000))} disabled={onThisWeek} className={smallButton}>
-          This week
-        </button>
-        <button type="button" onClick={() => shiftWeek(1)} aria-label="Next week" className={smallButton}>
-          <span aria-hidden="true">›</span>
-        </button>
-        <h2 className="ml-1 text-lg font-bold text-ink" aria-live="polite">
-          {formatWeekLabel(weekStart)}
-        </h2>
-      </div>
+      {showCalendar && (
+        <>
+          <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-8">
+            <button type="button" onClick={() => shiftWeek(-1)} aria-label="Previous week" className={smallButton}>
+              <span aria-hidden="true">‹</span>
+            </button>
+            <button type="button" onClick={() => goToWeek(new Date(now * 1000))} disabled={onThisWeek} className={smallButton}>
+              This week
+            </button>
+            <button type="button" onClick={() => shiftWeek(1)} aria-label="Next week" className={smallButton}>
+              <span aria-hidden="true">›</span>
+            </button>
+            <h2 className="ml-1 text-lg font-bold text-ink" aria-live="polite">
+              {formatWeekLabel(weekStart)}
+            </h2>
+            {wide && !loadError && (
+              <button
+                type="button"
+                onClick={() => setListOpen((open) => !open)}
+                aria-pressed={listOpen}
+                className={`ml-auto inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold hover:bg-brand-50 ${
+                  listOpen ? 'border-brand-500 bg-brand-50 text-brand-600' : 'border-line bg-surface text-ink'
+                }`}
+              >
+                <span aria-hidden="true">☰</span> List
+              </button>
+            )}
+          </div>
 
-      <div className="mt-3 min-h-5 space-y-2">
-        {status}
-        <ErrorMessage message={actionError} />
-      </div>
+          <div className="mt-3 min-h-5 space-y-2">
+            {status}
+            <ErrorMessage message={actionError} />
+          </div>
+        </>
+      )}
 
-      <section aria-label="Week calendar" aria-busy={joinedLoading || (showSuggestions && needsFetch)} className="mt-4">
-        {calendar}
-      </section>
+      <div className={`mt-4 ${showCalendar && showList ? 'grid grid-cols-[minmax(0,1fr)_20rem] gap-4' : ''}`}>
+        {showCalendar && (
+          <section
+            aria-label="Week calendar"
+            aria-busy={joinedLoading || (showSuggestions && needsFetch)}
+            {...panelProps('calendar')}
+          >
+            {calendar}
+          </section>
+        )}
+        {showList && list && (
+          <div
+            aria-busy={joinedLoading}
+            className={wide ? 'relative' : 'h-[max(24rem,calc(100dvh-19rem))] sm:h-[max(24rem,calc(100dvh-18rem))]'}
+            {...panelProps('list')}
+          >
+            {list}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

@@ -111,6 +111,12 @@ The platform is open to any campus event: study sessions, club meetings, open mi
     - At most 8 suggestions per week. Categories the user joins most come first, then the soonest
     - Suggestions are fetched per week only while the switch is on, and reused when toggling or returning to a week. Past weeks get none
 - Joining and removing update the calendar right away and roll back with an error message if the request fails
+- List view (`src/components/ScheduleList.jsx`), laid out like a phone calendar's list: every joined and organized event, past and upcoming (no suggestions)
+    - One sticky header per day ("Monday – Nov 30", today in red). Only days with events show, plus today ("Nothing planned today." when empty)
+    - Each row links to the detail page: title, "You’re hosting" and/or the location under it, and start over end time on the right ("All day" for all-day events). Timed events get a red bar on the left (darker on your own), all-day events the category glyph. Events over several days show on each day ("Starts" / "All day" / "Ends"). Past events are faded, overlaps get ⚠️
+    - It opens scrolled to today, so scrolling up shows past events. A floating "Today" pill at the bottom left scrolls back to today
+    - From `lg` up it's a sidebar (20rem) to the right of the calendar, as tall as the calendar and scrolling on its own. The "☰ List" button at the right end of the week toolbar (or the × in the list's header) shows and hides it. Open by default, held only in page state
+    - Below `lg` a "📅 Calendar" / "☰ List" tab bar under the page header switches between the two (Calendar by default; arrow keys switch tabs). The List tab hides the week toolbar, status line, and suggestion switches, and the list fills the rest of the screen
 
 ### User profile and settings page
 
@@ -354,6 +360,7 @@ src/
     UserName.jsx            # name linking to the user's profile ("Deleted account" for deleted users)
     EventPicture.jsx        # event picture, else the category's default picture, else the category glyph
     WeekCalendar.jsx        # week grid with hourly timeslots for the schedule page
+    ScheduleList.jsx        # list view of all joined/organized events for the schedule page (sidebar or tab)
     EventPopover.jsx        # click-to-open details popup for schedule calendar blocks
     ConfirmDialog.jsx       # modal "are you sure?" popup for deleting things
     Logo.jsx                # SVG Husky logo that barks on hover
@@ -372,12 +379,13 @@ src/
     use_category_picture.js # useCategoryPicture(): a category's default cover picture, loaded once
     chat_events.js          # openChat(chatId) / openGroupChat(eventId): opens the messages popup from any page
     use_dismiss.js          # useDismiss(): closes a popup on Escape or an outside click
+    use_media_query.js      # useMediaQuery(query): true while a CSS media query matches
     use_polling.js          # usePolling(): re-fetches data on a timer, keeps it through failures
     use_live_chat.js        # useLiveChat(): usePolling() that also re-fetches on new messages (Supabase Realtime)
     toast.js                # showToast(message): confirms an action from any page
     theme.js                # useDarkMode(): light/dark switch, saved in localStorage as `numeet-theme`
     schedule.js             # schedule helpers: overlaps, conflicts, suggestions (REGULAR_HOURS), block time labels
-    calendar.js             # week calendar math: week start, day clipping, all-day row, side-by-side layout
+    calendar.js             # week calendar math: week start, day clipping, all-day row, side-by-side layout, list view days
 scripts/
   seed_events.mjs           # example events for testing
   seed_images/              # WebP pictures for the example events (credits in CREDITS.md)

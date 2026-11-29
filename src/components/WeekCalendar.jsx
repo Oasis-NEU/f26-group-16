@@ -14,10 +14,11 @@ import EventPopover from './EventPopover.jsx'
 
 // Hour rows shrink so the whole grid fits on screen: the viewport height
 // minus everything above the grid (--chrome: menu bar, page header, toolbar,
-// day headers; taller on phones where the header stacks) and the "All day"
-// row (--allday, when there is one), split across the visible hours, kept
-// between 1.25rem and 3rem. Positions below are multiples of --hour.
-const chromeClass = '[--chrome:29rem] sm:[--chrome:25rem]'
+// day headers; taller on phones where the header stacks, and below `lg`
+// where the Calendar/List tab bar adds a row) and the "All day" row
+// (--allday, when there is one), split across the visible hours, kept between
+// 1.25rem and 3rem. Positions below are multiples of --hour.
+const chromeClass = '[--chrome:32rem] sm:[--chrome:28rem] lg:[--chrome:25rem]'
 const hourSize = (hourCount) => `clamp(1.25rem, calc((100dvh - var(--chrome) - var(--allday)) / ${hourCount}), 3rem)`
 // "All day" row: chips are 1.25rem tall with 0.25rem gaps, plus 0.5rem padding.
 const allDayRowHeight = (chips) => (chips === 0 ? '0rem' : `${chips * 1.5 + 0.25}rem`)
