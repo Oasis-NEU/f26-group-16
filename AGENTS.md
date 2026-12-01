@@ -58,7 +58,7 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 ### Detail page
 
 - Each post includes a picture, title, description & location, category, and the start/end date of the event with the organizer (account) of it
-    - If picture not present, use the category's default picture (`event_categories.picture_data`), or the category glyph when the category has none (or no category)
+    - If picture not present, show the category glyph (emoji) instead
     - Once an event has ended, it shows "🗄️ This event has ended." under the title (plus "It’s no longer listed on the homepage." once archived), and the button reads "Event ended" (disabled) for people who haven't joined; people already in can still leave. The database rejects joins to ended events (`event_ended`, "This event has ended, so it can’t be joined.")
 - "Join event" button with a display of how many people already joined/subscribed
     - With a headcount limit it reads "4/10 joined · 6 spots left". Once full, the button is disabled and says "Full" for people who haven't joined; people already in can still leave
@@ -74,7 +74,7 @@ The platform is open to any campus event: study sessions, club meetings, open mi
     - "All day" checkbox above the times. Off: "Starts" (date and time, with a hint naming the device's time zone) and optional "Ends". On: "Day" and an optional "Last day" (for events over several days); the event runs from local midnight of the day to 23:59:59 of the last day. Switching keeps what was typed in each set of fields, and the first switch on carries the dates over
     - The start can't be in the past: new events (the pickers don't allow earlier times), and edits that change the start or switch all day on/off ("The start time has already passed. Pick a time in the future." / "That day has already passed."). Leaving the time alone on an event that already started is fine. All-day events can be posted for today
     - The description box can be dragged taller, up to `max-h-96` (comment boxes up to `max-h-64`)
-    - Without a picture, the preview shows the category's default picture labeled "Category picture, used until you add one" (or the glyph)
+    - Without a picture, the preview shows the category glyph with "No picture yet"
     - A "Delete event" button sits below it. It asks first in a confirmation dialog, then deletes the event (with its comments and joins) and goes back to the homepage
 
 ### Archiving
@@ -193,9 +193,8 @@ The platform is open to any campus event: study sessions, club meetings, open mi
         - To restore an account, an administrator re-links the old row to the person's new login (see `docs/auth-setup.md`); `ON UPDATE CASCADE` carries the uid change to every table
     - Backend validation: Picture size ≤ 10MB (compress & encode uploaded file to WebP)
 - Table of event categories
-    - Category ID, name, default cover picture (`picture_data`, WebP data URL, nullable) for the category's events without their own
-    - Only admins can write it. The pictures come from `scripts/category_images/` (credits in `CREDITS.md` there): `node scripts/category_pictures_sql.mjs` writes `docs/category_pictures.sql`, which you run in the SQL editor
-    - `listCategories()` reads names only; `categoryPictures()` loads the pictures once per page load, and `useCategoryPicture(categoryId)` (`src/utils/use_category_picture.js`) gives components one
+    - Category ID and name. Events without a picture show the category glyph (`categoryEmoji()` in `src/utils/format.js`)
+    - Only admins can write it
 - Table for events created
     - Title, picture (encode as WebP at 1920x1080 max), start & end date, organizer UID, unique event ID, category, headcount limit (`max_participants`, NULL = no limit), all-day flag (`all_day`), and `archive_time` (generated; see [Archiving](#archiving))
     - All-day events store local midnight of the first day as `start_time` and 23:59:59 of the last day as `end_time` (`chk_all_day_end`: they always have one). The browser works these out, so the database never needs a time zone. To show the same days in other time zones, `allDayDates(start, end)` in `src/utils/format.js` reads each day 12 hours inside those ends (right for anyone within 12 hours of the organizer); use it, not `new Date(start_time)`, for all-day days. Editing an all-day event without changing its days keeps the saved times
@@ -358,7 +357,7 @@ src/
     EventCard.jsx           # event item in homepage & account profile display
     Avatar.jsx              # round profile picture, or the name's first letter
     UserName.jsx            # name linking to the user's profile ("Deleted account" for deleted users)
-    EventPicture.jsx        # event picture, else the category's default picture, else the category glyph
+    EventPicture.jsx        # event picture, else the category glyph
     WeekCalendar.jsx        # week grid with hourly timeslots for the schedule page
     ScheduleList.jsx        # list view of all joined/organized events for the schedule page (sidebar or tab)
     EventPopover.jsx        # click-to-open details popup for schedule calendar blocks
@@ -376,7 +375,6 @@ src/
     format.js               # dates, "Deleted account" names, category glyphs
     capacity.js             # headcount: joinedCount(), isFull(), spotsLabel()
     archive.js              # when events are over: hasEnded(), archiveTime(), isArchived()
-    use_category_picture.js # useCategoryPicture(): a category's default cover picture, loaded once
     chat_events.js          # openChat(chatId) / openGroupChat(eventId): opens the messages popup from any page
     use_dismiss.js          # useDismiss(): closes a popup on Escape or an outside click
     use_media_query.js      # useMediaQuery(query): true while a CSS media query matches
@@ -389,14 +387,11 @@ src/
 scripts/
   seed_events.mjs           # example events for testing
   seed_images/              # WebP pictures for the example events (credits in CREDITS.md)
-  category_pictures_sql.mjs # writes docs/category_pictures.sql from category_images/
-  category_images/          # default cover picture per category, <category_id>.webp (credits in CREDITS.md)
 public/
   _redirects                # Netlify: answers every path with index.html (copied into dist/)
 docs/
   main_schema.sql           # full database schema
   migrations/               # dated SQL changes for existing databases
-  category_pictures.sql     # generated: sets event_categories.picture_data
 ```
 
 ### Routes

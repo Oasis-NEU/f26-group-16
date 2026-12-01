@@ -25,7 +25,6 @@ import {
 } from '../utils/format.js'
 import { HOME_PATH, eventPath, navigate } from '../utils/routes.js'
 import { showToast } from '../utils/toast.js'
-import { useCategoryPicture } from '../utils/use_category_picture.js'
 
 // `warning` shows in red under the field, in place of the hint.
 function Field({ id, label, optional, hint, warning, children }) {
@@ -53,7 +52,6 @@ const parseHeadcount = (value) => (value.trim() === '' ? null : Number(value))
 function PictureField({ picture, categoryId, onChange }) {
   const [converting, setConverting] = useState(false)
   const [error, setError] = useState('')
-  const categoryPicture = useCategoryPicture(categoryId)
 
   const pick = async (event) => {
     const file = event.target.files?.[0]
@@ -76,13 +74,6 @@ function PictureField({ picture, categoryId, onChange }) {
       </p>
       {picture ? (
         <img src={picture} alt="Cover picture preview" className="aspect-video w-full rounded-xl border border-line object-cover" />
-      ) : categoryPicture ? (
-        <div className="relative">
-          <img src={categoryPicture} alt="Category picture preview" className="aspect-video w-full rounded-xl border border-line object-cover" />
-          <span className="absolute bottom-2 left-2 rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink shadow-sm">
-            Category picture, used until you add one
-          </span>
-        </div>
       ) : (
         <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-brand-50">
           <span className="text-5xl" aria-hidden="true">

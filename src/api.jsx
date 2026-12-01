@@ -302,28 +302,8 @@ export async function getUsers(uids) {
 
 // ---------- categories ----------
 
-// Names only; the pictures are big, so they load once through categoryPictures().
 export async function listCategories() {
   return unwrap(await supabase.from('event_categories').select('category_id, name').order('name'))
-}
-
-let categoryPicturesRequest = null
-
-// { [category_id]: picture data URL } for categories that have a default cover
-// picture (event_categories.picture_data). Loaded once per page load and shared;
-// a failed load is tried again on the next call.
-export function categoryPictures() {
-  categoryPicturesRequest ??= supabase
-    .from('event_categories')
-    .select('category_id, picture_data')
-    .not('picture_data', 'is', null)
-    .then(unwrap)
-    .then((rows) => Object.fromEntries(rows.map((row) => [row.category_id, row.picture_data])))
-    .catch((err) => {
-      categoryPicturesRequest = null
-      throw err
-    })
-  return categoryPicturesRequest
 }
 
 // ---------- events ----------

@@ -83,10 +83,5 @@ IF to_regclass('public._example_images') IS NOT NULL THEN
     FROM _example_images AS source
     WHERE target.uid = example_user AND source.item_id = 'user@example.com'
     OR target.uid = example_user_2 AND source.item_id = 'user2@example.com';
-    -- Insert category pictures
-    UPDATE event_categories AS target
-    SET picture_data = source.image_data
-    FROM _example_images AS source
-    WHERE target.category_id = source.item_id;
 END IF;
 END $$;

@@ -86,13 +86,7 @@ CREATE OR REPLACE TRIGGER on_auth_user_created
 -- #region Event categories
 CREATE TABLE event_categories(
     category_id TEXT PRIMARY KEY,
-    name TEXT NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 50),
-    -- Default cover picture for the category's events that have none of their
-    -- own. Filled in by docs/category_pictures.sql.
-    picture_data TEXT CHECK (
-        picture_data LIKE 'data:image/webp;base64,%'
-        AND octet_length(picture_data) <= 13981039
-    )
+    name TEXT NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 50)
 );
 
 -- Default event categories
