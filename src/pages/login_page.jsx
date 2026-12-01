@@ -192,9 +192,14 @@ function SignUpForm({ onSwitch }) {
 }
 
 // `notice` is a message from App, e.g. when a deleted account gets logged out.
-// `initialMode` is 'login' or 'signup'; `onBack` returns to the landing page.
-export default function LoginPage({ notice, initialMode = 'login', onBack }) {
-  const [mode, setMode] = useState(initialMode)
+// On /login and /signup, App passes `mode` ('login' or 'signup') from the URL
+// and `onModeChange`, which switches URLs. On a shared link both are left out:
+// the card switches on its own, so the link stays in the URL for after login.
+// `onBack` returns to the landing page.
+export default function LoginPage({ notice, mode: routeMode, onModeChange, onBack }) {
+  const [localMode, setLocalMode] = useState('login')
+  const mode = routeMode ?? localMode
+  const switchTo = onModeChange ?? setLocalMode
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-brand-50 px-4 py-12 sm:px-6">
@@ -211,9 +216,9 @@ export default function LoginPage({ notice, initialMode = 'login', onBack }) {
         <div className="space-y-5 rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
           <ErrorMessage message={notice} />
           {mode === 'login' ? (
-            <LoginForm onSwitch={() => setMode('signup')} />
+            <LoginForm onSwitch={() => switchTo('signup')} />
           ) : (
-            <SignUpForm onSwitch={() => setMode('login')} />
+            <SignUpForm onSwitch={() => switchTo('login')} />
           )}
         </div>
       </div>

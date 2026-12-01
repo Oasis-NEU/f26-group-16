@@ -116,3 +116,58 @@ export function hourRange(segmentLists, [from, to] = DEFAULT_HOURS) {
   }
   return [Math.max(0, first), Math.min(24, last)]
 }
+
+// ---------- list view ----------
+
+const localMidnight = (seconds) => {
+  const date = new Date(seconds * 1000)
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+}
+
+// Longest stretch one event is listed over, so a semester-long event can't
+// flood the list.
+const MAX_LIST_DAYS = 366
+
+// Days for the schedule's list view, oldest first: [{ day, entries }] for every
+// day that has an event, plus `today` (local midnight) even when it's empty.
+// Each entry is { item, part }, where `item` is { event, kind } and `part` says
+// which piece of the event that day holds: 'whole' (starts and ends that day),
+// 'start', 'middle', or 'end', so events over several days show on each one.
+// All-day events and middle days come first, then by start time.
+export function listDays(items, today) {
+  const days = new Map()
+  const dayEntry = (day) => {
+    const key = day.getTime()
+    if (!days.has(key)) days.set(key, { day, entries: [] })
+    return days.get(key)
+  }
+  dayEntry(today)
+
+  for (const item of items) {
+    const { event } = item
+    let first
+    let last
+    if (event.all_day) {
+      ;({ first, last } = allDayDates(event.start_time, event.end_time))
+    } else {
+      first = localMidnight(event.start_time)
+      // Ending right at midnight doesn't spill into the next day.
+      last = localMidnight(Math.max(event.start_time, eventEnd(event) - 1))
+    }
+    for (let day = first, n = 0; day <= last && n < MAX_LIST_DAYS; day = addDays(day, 1), n++) {
+      const isFirst = day.getTime() === first.getTime()
+      const isLast = day.getTime() === last.getTime()
+      const part = isFirst && isLast ? 'whole' : isFirst ? 'start' : isLast ? 'end' : 'middle'
+      dayEntry(day).entries.push({ item, part })
+    }
+  }
+
+  // All-day rows first, then events carried over from yesterday, then by start.
+  const sortKey = ({ item, part }) =>
+    item.event.all_day || part === 'middle' ? -2 : part === 'end' ? -1 : item.event.start_time
+  const result = [...days.values()].sort((a, b) => a.day - b.day)
+  for (const { entries } of result) {
+    entries.sort((a, b) => sortKey(a) - sortKey(b) || a.item.event.event_title.localeCompare(b.item.event.event_title))
+  }
+  return result
+}

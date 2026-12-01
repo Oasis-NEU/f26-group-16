@@ -1,0 +1,4 @@
+# Pages are picked in the browser (src/utils/routes.js), so every path that
+# isn't a real file (like /event/<id> or /login) gets index.html. Files in
+# dist/ (assets, favicon.svg) are served first, since this rule isn't forced.
+/*    /index.html    200

@@ -24,8 +24,8 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 - Header with the logo, the ☀️/🌙 theme button (at every width), "Log in", and "Sign up"
 - Sections: hero (badge, heading, pitch, "Create an account" / "Log in" buttons), four feature cards (posting, joining, chats, schedule), "How it works" in three steps, a red CTA panel, and a footer
 - Static content only: it never fetches or previews events (logged-out visitors can't read them anyway), and has no user counts or testimonials
-- "Log in" / "Sign up" open the login card in that mode, with a "← Back" link to return here
-- A shared link opened while logged out skips this page and goes straight to the login card. Logging out comes back here. A deleted-account notice shows on the login card, not here
+- "Log in" / "Sign up" are links to `/login` / `/signup` (the login card in that mode), with a "← Back" link to return here (`/`)
+- A shared link opened while logged out skips this page and goes straight to the login card (unless the path isn't a page: that shows "Page not found" instead) (pressing "← Back" there drops the link). Logging out comes back here. A deleted-account notice shows on the login card, not here
 
 ### Create account page
 
@@ -36,12 +36,13 @@ The platform is open to any campus event: study sessions, club meetings, open mi
 
 ### Login page
 
-- Opened from the landing page (in log in or create account mode); "← Back" returns to it
+- Has its own URLs: `/login` and `/signup`. Opened from the landing page; "← Back" returns to it. Switching between log in and create account switches the URL
+- Logged-in users who open `/login` or `/signup` go straight to the homepage (the URL is replaced with `/`), and logging in from either lands on the homepage
 
 - Prompt for the email and password
 - If user is deleted (`is_active` is false), display an error message saying so
 - Use session token (keep login state until manually logged out)
-- Logging out clears the page from the URL and returns to the landing page, so the next login starts on the homepage. A shared link opened while logged out is kept, so logging in goes straight to it
+- Logging out clears the page from the URL and returns to the landing page, so the next login starts on the homepage. A shared link opened while logged out shows the login card at that link (switching to create account keeps it), so logging in goes straight to it
 
 ### Homepage
 
@@ -110,6 +111,12 @@ The platform is open to any campus event: study sessions, club meetings, open mi
     - At most 8 suggestions per week. Categories the user joins most come first, then the soonest
     - Suggestions are fetched per week only while the switch is on, and reused when toggling or returning to a week. Past weeks get none
 - Joining and removing update the calendar right away and roll back with an error message if the request fails
+- List view (`src/components/ScheduleList.jsx`), laid out like a phone calendar's list: every joined and organized event, past and upcoming (no suggestions)
+    - One sticky header per day ("Monday – Nov 30", today in red). Only days with events show, plus today ("Nothing planned today." when empty)
+    - Each row links to the detail page: title, "You’re hosting" and/or the location under it, and start over end time on the right ("All day" for all-day events). Timed events get a red bar on the left (darker on your own), all-day events the category glyph. Events over several days show on each day ("Starts" / "All day" / "Ends"). Past events are faded, overlaps get ⚠️
+    - It opens scrolled to today, so scrolling up shows past events. A floating "Today" pill at the bottom left scrolls back to today
+    - From `lg` up it's a sidebar (20rem) to the right of the calendar, as tall as the calendar and scrolling on its own. The "☰ List" button at the right end of the week toolbar (or the × in the list's header) shows and hides it. Open by default, held only in page state
+    - Below `lg` a "📅 Calendar" / "☰ List" tab bar under the page header switches between the two (Calendar by default; arrow keys switch tabs). The List tab hides the week toolbar, status line, and suggestion switches, and the list fills the rest of the screen
 
 ### User profile and settings page
 
@@ -346,12 +353,14 @@ src/
     schedule.jsx            # Personal schedule (joined events) page
     account_profile.jsx     # User profile: picture, name, and posted events (edit/delete on your own)
     account_settings.jsx    # Account settings: picture, name, password, log out, delete account
+    not_found.jsx           # "Page not found" for paths that aren't pages (shown before any login check)
   components/
     EventCard.jsx           # event item in homepage & account profile display
     Avatar.jsx              # round profile picture, or the name's first letter
     UserName.jsx            # name linking to the user's profile ("Deleted account" for deleted users)
     EventPicture.jsx        # event picture, else the category's default picture, else the category glyph
     WeekCalendar.jsx        # week grid with hourly timeslots for the schedule page
+    ScheduleList.jsx        # list view of all joined/organized events for the schedule page (sidebar or tab)
     EventPopover.jsx        # click-to-open details popup for schedule calendar blocks
     ConfirmDialog.jsx       # modal "are you sure?" popup for deleting things
     Logo.jsx                # SVG Husky logo that barks on hover
@@ -363,24 +372,27 @@ src/
     ui.jsx                  # shared button/input styles, ErrorMessage, Notice, CountBadge
   utils/
     supabase.js             # Supabase client (only api.jsx imports it)
-    routes.js               # hash routes: path builders, useRoute(), navigate()
+    routes.js               # URL paths: path builders, useRoute(), navigate(), startRouting()
     format.js               # dates, "Deleted account" names, category glyphs
     capacity.js             # headcount: joinedCount(), isFull(), spotsLabel()
     archive.js              # when events are over: hasEnded(), archiveTime(), isArchived()
     use_category_picture.js # useCategoryPicture(): a category's default cover picture, loaded once
     chat_events.js          # openChat(chatId) / openGroupChat(eventId): opens the messages popup from any page
     use_dismiss.js          # useDismiss(): closes a popup on Escape or an outside click
+    use_media_query.js      # useMediaQuery(query): true while a CSS media query matches
     use_polling.js          # usePolling(): re-fetches data on a timer, keeps it through failures
     use_live_chat.js        # useLiveChat(): usePolling() that also re-fetches on new messages (Supabase Realtime)
     toast.js                # showToast(message): confirms an action from any page
     theme.js                # useDarkMode(): light/dark switch, saved in localStorage as `numeet-theme`
     schedule.js             # schedule helpers: overlaps, conflicts, suggestions (REGULAR_HOURS), block time labels
-    calendar.js             # week calendar math: week start, day clipping, all-day row, side-by-side layout
+    calendar.js             # week calendar math: week start, day clipping, all-day row, side-by-side layout, list view days
 scripts/
   seed_events.mjs           # example events for testing
   seed_images/              # WebP pictures for the example events (credits in CREDITS.md)
   category_pictures_sql.mjs # writes docs/category_pictures.sql from category_images/
   category_images/          # default cover picture per category, <category_id>.webp (credits in CREDITS.md)
+public/
+  _redirects                # Netlify: answers every path with index.html (copied into dist/)
 docs/
   main_schema.sql           # full database schema
   migrations/               # dated SQL changes for existing databases
@@ -389,22 +401,31 @@ docs/
 
 ### Routes
 
-There's no router library. Pages are picked from the URL hash in `App.jsx`, and links use the builders in `src/utils/routes.js` (e.g. `<a href={eventPath(id)}>`) instead of writing hashes by hand.
+There's no router library. Pages are picked from the URL path in `App.jsx`, and links use the builders in `src/utils/routes.js` (e.g. `<a href={eventPath(id)}>`) instead of writing paths by hand. `startRouting()` (called in `main.jsx`) catches plain clicks on those links and switches pages with `history.pushState` instead of reloading; Ctrl/⌘-clicks, `target="_blank"`, other sites, and paths that aren't pages go to the browser as usual. In code, use `navigate(path)` (adds a history entry) or `replaceRoute(path)` (doesn't).
 
-| Hash | Page |
+| Path | Page |
 |---|---|
-| `#/` | Homepage |
-| `#/event/new` | Edit event page, create mode |
-| `#/event/<event_id>` | Detail page |
-| `#/event/<event_id>/edit` | Edit event page |
-| `#/schedule` | Personal schedule |
-| `#/profile` | Your profile |
-| `#/profile/<uid>` | Someone else's profile |
-| `#/settings` | Account settings |
+| `/` | Homepage |
+| `/event/new` | Edit event page, create mode |
+| `/event/<event_id>` | Detail page |
+| `/event/<event_id>/edit` | Edit event page |
+| `/schedule` | Personal schedule |
+| `/profile` | Your profile |
+| `/profile/<uid>` | Someone else's profile |
+| `/settings` | Account settings |
+| `/login` | Log in card (logged out); redirects to `/` when logged in |
+| `/signup` | Create account card (logged out); redirects to `/` when logged in |
+| anything else | "Page not found" (`src/pages/not_found.jsx`), logged in or not |
 
-Add new pages as a case in `currentPage()` in `App.jsx`.
+Add new pages as a case in `parseRoute()` and `currentPage()` in `App.jsx`.
 
-The logged-out views (landing page, log in, create account) aren't hash routes. `App.jsx` picks them from state (`authView`), so a shared link's hash stays in the URL until the person logs in.
+`App.jsx` checks the path before the login: a path that isn't a page shows "Page not found" right away, with its own small header (logo and theme button, no menu bar) and a "Back to NUMeet" link to `/`, so a bad link never asks for a login first. Logged out, the rest is picked from the route: `/` is the landing page, `/login` / `/signup` the login card, and any other page (a shared link) shows the login card with the path kept, so logging in opens it. Logged in, `Shell` swaps `/login` / `/signup` for `/` with `replaceRoute()`. Logging out replaces the URL with `/`.
+
+Older links from the hash version (`/#/event/<id>`) are turned into the path on load. Other hashes are left alone.
+
+#### Hosting
+
+The server must answer every path that isn't a real file with `index.html`, or opening or refreshing `/event/<id>` gives a 404. `npm run dev` and `npm run preview` already do this. For Netlify (and hosts that read the same file, like Cloudflare Pages), `public/_redirects` holds the rule and Vite copies it into `dist/`. Other hosts need the same rewrite in their own config (e.g. `rewrites` in `vercel.json`). The app assumes it's served from the domain root; a subfolder would need Vite's `base` and the path builders changed.
 
 # Appearance and design
 

@@ -1,6 +1,7 @@
 import Logo from '../components/Logo.jsx'
 import { primaryButton, secondaryButton } from '../components/ui.jsx'
 import ThemeButton from '../components/ThemeButton.jsx'
+import { LOGIN_PATH, SIGNUP_PATH } from '../utils/routes.js'
 
 // Landing page for logged-out visitors. Everything here is static: events are
 // only readable once logged in (RLS), so nothing is fetched from the database.
@@ -34,7 +35,7 @@ const STEPS = [
   { title: 'Join and chat', text: 'Join events, comment, and message the people going.' },
 ]
 
-function Header({ onLogIn, onSignUp }) {
+function Header() {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -44,30 +45,28 @@ function Header({ onLogIn, onSignUp }) {
         </div>
         <div className="flex items-center gap-2">
           <ThemeButton />
-          <button
-            type="button"
-            onClick={onLogIn}
+          <a
+            href={LOGIN_PATH}
             className="rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:bg-brand-50 hover:text-ink"
           >
             Log in
-          </button>
-          <button
-            type="button"
-            onClick={onSignUp}
+          </a>
+          <a
+            href={SIGNUP_PATH}
             className="rounded-lg bg-brand-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-600"
           >
             Sign up
-          </button>
+          </a>
         </div>
       </div>
     </header>
   )
 }
 
-export default function IntroPage({ onLogIn, onSignUp }) {
+export default function IntroPage() {
   return (
     <div className="min-h-screen bg-page">
-      <Header onLogIn={onLogIn} onSignUp={onSignUp} />
+      <Header />
 
       <main>
         <section className="bg-brand-50 py-20">
@@ -83,12 +82,12 @@ export default function IntroPage({ onLogIn, onSignUp }) {
               people you’ll see there.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <button type="button" onClick={onSignUp} className={primaryButton}>
+              <a href={SIGNUP_PATH} className={primaryButton}>
                 Create an account
-              </button>
-              <button type="button" onClick={onLogIn} className={secondaryButton}>
+              </a>
+              <a href={LOGIN_PATH} className={secondaryButton}>
                 Log in
-              </button>
+              </a>
             </div>
             <p className="mt-4 text-sm text-muted">Log in to see the events.</p>
           </div>
@@ -150,20 +149,18 @@ export default function IntroPage({ onLogIn, onSignUp }) {
               <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Ready to find your people?</h2>
               <p className="mx-auto mt-3 max-w-xl text-white/90">Make an account and see what’s on this week.</p>
               <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={onSignUp}
+                <a
+                  href={SIGNUP_PATH}
                   className="rounded-xl bg-surface px-6 py-3 font-semibold text-ink shadow-md hover:bg-brand-50"
                 >
                   Create an account
-                </button>
-                <button
-                  type="button"
-                  onClick={onLogIn}
+                </a>
+                <a
+                  href={LOGIN_PATH}
                   className="rounded-xl border border-white/60 px-6 py-3 font-semibold text-white hover:bg-brand-600"
                 >
                   I already have one
-                </button>
+                </a>
               </div>
             </div>
           </div>

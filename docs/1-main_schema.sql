@@ -1,5 +1,5 @@
 -- WARNING: This code will delete existing data, uncomment to run
-/*
+-- /*
 DROP TABLE IF EXISTS users CASCADE;
 DROP TABLE IF EXISTS events CASCADE;
 DROP TABLE IF EXISTS event_categories CASCADE;
