@@ -389,6 +389,7 @@ scripts/
   seed_images/              # WebP pictures for the example events (credits in CREDITS.md)
 public/
   _redirects                # Netlify: answers every path with index.html (copied into dist/)
+  favicon.svg               # tab icon (the Logo.jsx drawing); favicon.ico and apple-touch-icon.png are PNG copies
 docs/
   main_schema.sql           # full database schema
   migrations/               # dated SQL changes for existing databases
@@ -464,7 +465,7 @@ Examples: `bg-page`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-
 
 ## Signature details (keep these)
 
-- **Logo** (`Logo.jsx`): a white Husky head in profile on a `bg-brand-500` tile, with a red mask over its ear and crown, and three bark arcs to the right of its snout (hidden at rest). When the parent `.group` is hovered, it rears back and **barks twice** (`husky-bark` keyframes in `index.css`): the jaw opens on each bark (`jaw-bark`) and the arcs pulse out (`bark-wave`). The same drawing is in `public/favicon.svg`. Respect `prefers-reduced-motion`.
+- **Logo** (`Logo.jsx`): a white Husky head in profile on a `bg-brand-500` tile, with a red mask over its ear and crown, and three bark arcs to the right of its snout (hidden at rest). When the parent `.group` is hovered, it rears back and **barks twice** (`husky-bark` keyframes in `index.css`): the jaw opens on each bark (`jaw-bark`) and the arcs pulse out (`bark-wave`). The same drawing is in `public/favicon.svg`, with PNG copies for browsers without SVG favicons: `public/favicon.ico` (16/32/48px) and `public/apple-touch-icon.png` (180px, square corners since iOS rounds them). Re-render those if the drawing changes. Respect `prefers-reduced-motion`.
 
 ## Accessibility
 
